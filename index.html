@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>传统节日小主播 | 语音点评小助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免孩子拖动文字，保留基础体验 */
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #FFF9E6 0%, #FFE6B0 100%);
+            font-family: 'Comic Neue', 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', 'Poppins', 'Segoe UI Emoji', 'Apple Color Emoji', cursive, sans-serif;
+            padding: 1.5rem;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 可爱云朵装饰 */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 245, 0.7);
+            border-radius: 1000px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            z-index: 0;
+            pointer-events: none;
+        }
+        .cloud1 { width: 120px; height: 70px; top: 20px; left: 5%; }
+        .cloud1:before, .cloud1:after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
+        .cloud1:before { width: 55px; height: 55px; top: -30px; left: 15px; }
+        .cloud1:after { width: 70px; height: 70px; top: -35px; left: 55px; }
+        
+        .cloud2 { width: 150px; height: 80px; bottom: 30px; right: 3%; }
+        .cloud2:before, .cloud2:after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
+        .cloud2:before { width: 65px; height: 65px; top: -35px; left: 20px; }
+        .cloud2:after { width: 85px; height: 85px; top: -45px; left: 70px; }
+
+        /* 主卡片 */
+        .main-card {
+            background-color: rgba(255, 253, 245, 0.92);
+            backdrop-filter: blur(3px);
+            border-radius: 80px 80px 80px 60px;
+            box-shadow: 0 25px 45px rgba(255, 140, 0, 0.2), 0 10px 20px rgba(0,0,0,0.1);
+            max-width: 1300px;
+            width: 100%;
+            padding: 2rem 2rem 2.5rem;
+            transition: all 0.2s ease;
+            border: 3px solid #FFB347;
+            z-index: 2;
+        }
+
+        /* 头部可爱区域 */
+        .hero {
+            text-align: center;
+            margin-bottom: 1.8rem;
+            position: relative;
+        }
+        .hero h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #D96C2B, #FF8C42, #F4A261);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-block;
+            text-shadow: 2px 2px 10px #FFD966;
+            letter-spacing: -0.5px;
+        }
+        .hero p {
+            font-size: 1.2rem;
+            background-color: #FFE8C7;
+            display: inline-block;
+            padding: 0.4rem 1.2rem;
+            border-radius: 60px;
+            color: #C2530C;
+            margin-top: 12px;
+            font-weight: bold;
+            border: 1px solid #FFCF9A;
+        }
+        .character {
+            display: inline-flex;
+            align-items: center;
+            background: #FFF2DF;
+            border-radius: 100px;
+            padding: 5px 20px 5px 15px;
+            margin-top: 12px;
+            gap: 10px;
+            box-shadow: 0 6px 0 #F6B26B;
+        }
+        .character span {
+            font-size: 2rem;
+        }
+        .character .tip-text {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #B85C1A;
+        }
+
+        /* 录音区域 */
+        .mic-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 1.8rem 0 2rem;
+        }
+        .mic-btn {
+            background: #FFB347;
+            border: none;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 12px 0 #C16F1A;
+            transition: all 0.08s linear;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem;
+            background: radial-gradient(circle at 30% 25%, #FFC107, #FF8C00);
+            color: white;
+            margin-bottom: 20px;
+        }
+        .mic-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 6px 0 #C16F1A;
+        }
+        .mic-btn.recording {
+            background: radial-gradient(circle at 30% 25%, #F08080, #D64531);
+            box-shadow: 0 8px 0 #A53F2C;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); background: radial-gradient(circle at 30% 25%, #FF6666, #E05A2E);}
+            100% { transform: scale(1);}
+        }
+        .status-msg {
+            background: #FCE5C1;
+            padding: 0.6rem 1.5rem;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #B45F1B;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .recognized-text {
+            background: #FFF2DD;
+            border-radius: 48px;
+            padding: 0.8rem 1.5rem;
+            margin: 20px 0 10px;
+            border: 2px dashed #FFB347;
+            font-size: 1.1rem;
+            color: #5E2A0C;
+            word-break: break-word;
+            line-height: 1.4;
+            min-height: 90px;
+        }
+        .recognized-text span.label {
+            font-weight: bold;
+            color: #DC831C;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* 评分卡片区 */
+        .review-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin: 2rem 0 1rem;
+            justify-content: center;
+        }
+        .score-card {
+            flex: 1;
+            min-width: 200px;
+            background: #FFFFFFD9;
+            border-radius: 50px;
+            padding: 1.3rem 1rem;
+            text-align: center;
+            box-shadow: 0 12px 18px rgba(0,0,0,0.08);
+            backdrop-filter: blur(4px);
+            border: 1px solid #FFD58C;
+            transition: all 0.2s;
+        }
+        .score-card h3 {
+            font-size: 1.7rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .stars {
+            font-size: 1.6rem;
+            letter-spacing: 5px;
+            color: #FFBF00;
+            text-shadow: 0 0 2px #E69500;
+            margin: 8px 0;
+        }
+        .score-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #F57C1E;
+            background: #FFF0DA;
+            display: inline-block;
+            padding: 0 15px;
+            border-radius: 50px;
+            margin: 8px 0;
+        }
+        .comment {
+            font-size: 0.9rem;
+            color: #6B3A0E;
+            background: #FFF4E6;
+            padding: 8px 12px;
+            border-radius: 30px;
+            margin-top: 10px;
+        }
+        .total-comment {
+            background: #FFE2B5;
+            border-radius: 60px;
+            padding: 1rem 1.5rem;
+            margin-top: 20px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.1rem;
+            color: #A3490A;
+            border-left: 12px solid #FFA559;
+        }
+
+        /* 例子提示块 */
+        .example-box {
+            background: #FEF2E0;
+            border-radius: 35px;
+            padding: 1rem 1.5rem;
+            margin-top: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
+            border: 1px solid #FFD58C;
+        }
+        .example-icon {
+            font-size: 2rem;
+        }
+        .example-text {
+            color: #875E2C;
+            line-height: 1.4;
+        }
+
+        button:focus, .mic-btn:focus {
+            outline: none;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            .main-card { padding: 1.5rem; }
+            .hero h1 { font-size: 1.8rem; }
+            .mic-btn { width: 110px; height: 110px; font-size: 3rem; }
+            .score-card h3 { font-size: 1.3rem; }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #CC954D;
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+<div class="cloud cloud1"></div>
+<div class="cloud cloud2"></div>
+
+<div class="main-card">
+    <div class="hero">
+        <h1>📖 传统节日小主播 🎙️</h1>
+        <p>大声说出你最喜欢的传统节日和有趣的习俗吧！</p>
+        <div class="character">
+            <span>🐼 小导播</span>
+            <span class="tip-text">“我会认真听，给你三个维度的点评哟”</span>
+        </div>
+    </div>
+
+    <div class="mic-area">
+        <button class="mic-btn" id="recordBtn">🎤</button>
+        <div class="status-msg" id="statusMsg">
+            <span>✨</span> 点击麦克风，开始你的介绍
+        </div>
+        <div class="recognized-text" id="recognizedText">
+            <span class="label">🗣️ 你说的话：</span>
+            <span id="speechResult">等待录音...</span>
+        </div>
+    </div>
+
+    <div class="review-grid" id="reviewGrid">
+        <div class="score-card">
+            <h3>🎯 准确性</h3>
+            <div class="stars" id="accStars">☆☆☆☆☆</div>
+            <div class="score-value" id="accScore">--</div>
+            <div class="comment" id="accComment">介绍节日和习俗要准确哟！</div>
+        </div>
+        <div class="score-card">
+            <h3>💬 语言表达</h3>
+            <div class="stars" id="langStars">☆☆☆☆☆</div>
+            <div class="score-value" id="langScore">--</div>
+            <div class="comment" id="langComment">用丰富词汇，生动描述吧~</div>
+        </div>
+        <div class="score-card">
+            <h3>🌊 流畅度</h3>
+            <div class="stars" id="fluStars">☆☆☆☆☆</div>
+            <div class="score-value" id="fluScore">--</div>
+            <div class="comment" id="fluComment">减少停顿和口头禅更流畅！</div>
+        </div>
+    </div>
+    <div class="total-comment" id="totalComment">
+        🌟 等你开口，小导播就会为你点评～
+    </div>
+
+    <div class="example-box">
+        <div class="example-icon">📢 举个栗子</div>
+        <div class="example-text">“我最喜欢的传统节日是端午节，每年外婆都会包香喷喷的粽子，我们还会去看赛龙舟比赛，特别热闹！”<br>
+        🎙️ 你还可以说说春节、中秋节、元宵节……大胆介绍你的亲身经历！</div>
+    </div>
+    <footer>🎧 点击麦克风 → 大声介绍 → 自动获得点评 (需要麦克风权限)</footer>
+</div>
+
+<script>
+    // 兼容语音识别API
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecording = false;
+
+    // DOM 元素
+    const recordBtn = document.getElementById('recordBtn');
+    const statusMsgDiv = document.getElementById('statusMsg');
+    const speechResultSpan = document.getElementById('speechResult');
+    
+    // 评分显示元素
+    const accStarsSpan = document.getElementById('accStars');
+    const accScoreSpan = document.getElementById('accScore');
+    const accCommentSpan = document.getElementById('accComment');
+    const langStarsSpan = document.getElementById('langStars');
+    const langScoreSpan = document.getElementById('langScore');
+    const langCommentSpan = document.getElementById('langComment');
+    const fluStarsSpan = document.getElementById('fluStars');
+    const fluScoreSpan = document.getElementById('fluScore');
+    const fluCommentSpan = document.getElementById('fluComment');
+    const totalCommentDiv = document.getElementById('totalComment');
+
+    // 传统节日关键词库 (用于准确性检测)
+    const festivals = [
+        "春节", "过年", "除夕", "元宵节", "元宵", "端午节", "端午", "中秋节", "中秋", "重阳节", "重阳",
+        "清明节", "清明", "七夕节", "七夕", "腊八节", "腊八", "冬至", "元旦", "国庆节" // 传统为主
+    ];
+    // 习俗关键词
+    const customs = [
+        "贴春联", "放鞭炮", "吃饺子", "拜年", "压岁钱", "守岁", "包饺子", "年夜饭", "看春晚",
+        "吃元宵", "赏花灯", "猜灯谜", "吃汤圆", "吃粽子", "赛龙舟", "挂艾草", "佩香囊", "喝雄黄酒",
+        "吃月饼", "赏月", "玩花灯", "登高", "插茱萸", "扫墓", "踏青", "放风筝", "吃腊八粥", "祭灶"
+    ];
+
+    // 辅助：填充词/口头禅 (流畅度降分)
+    const fillerWords = ["呃", "啊", "嗯", "那个", "这个", "然后呢", "就是", "那个那个", "呃呃"];
+
+    // 重置评分显示为等待状态
+    function resetRatings() {
+        accStarsSpan.innerText = "☆☆☆☆☆";
+        accScoreSpan.innerText = "--";
+        accCommentSpan.innerText = "等待你说出节日习俗~";
+        langStarsSpan.innerText = "☆☆☆☆☆";
+        langScoreSpan.innerText = "--";
+        langCommentSpan.innerText = "用完整句子表达会更棒！";
+        fluStarsSpan.innerText = "☆☆☆☆☆";
+        fluScoreSpan.innerText = "--";
+        fluCommentSpan.innerText = "自信表达，减少口头禅～";
+        totalCommentDiv.innerHTML = "🎙️ 点击麦克风按钮，开始你的节日介绍吧！";
+    }
+
+    // 星级渲染 (0-5星)
+    function renderStars(rating, starsSpan) {
+        let full = Math.floor(rating);
+        let half = (rating - full) >= 0.5 ? 1 : 0;
+        let starStr = "";
+        for (let i = 0; i < full; i++) starStr += "★";
+        if (half) starStr += "⭐";
+        let empty = 5 - full - half;
+        for (let i = 0; i < empty; i++) starStr += "☆";
+        starsSpan.innerText = starStr;
+    }
+
+    // 点评核心: 分析文本，返回三个维度的评分(0-10)和评语
+    function analyzeSpeech(text) {
+        if (!text || text.trim() === "") {
+            return {
+                accuracy: { score: 0, comment: "没有听到内容，请再说一次吧🎤" },
+                language: { score: 0, comment: "试试说出你喜欢的节日和习俗~" },
+                fluency: { score: 0, comment: "勇敢说出完整的介绍吧！" },
+                totalMsg: "没有识别到语音，请点击麦克风重新介绍吧✨"
+            };
+        }
+        
+        // 文本预处理
+        const lowerText = text.toLowerCase();
+        const rawText = text;
+
+        // ------------------- 准确性评分 (节日+习俗命中) -------------------
+        let foundFestivals = [];
+        for (let f of festivals) {
+            if (rawText.includes(f)) foundFestivals.push(f);
+        }
+        let foundCustoms = [];
+        for (let c of customs) {
+            if (rawText.includes(c)) foundCustoms.push(c);
+        }
+        // 额外智能：如果提到春节相关“放烟花”“红包”等简易补充，但主流已覆盖，加一点点灵活性
+        if (rawText.includes("红包") && !foundCustoms.includes("压岁钱")) foundCustoms.push("压岁钱(红包)");
+        if (rawText.includes("龙舟") && !foundCustoms.includes("赛龙舟")) foundCustoms.push("赛龙舟");
+        if (rawText.includes("灯笼") && !foundCustoms.includes("赏花灯")) foundCustoms.push("赏花灯");
+        
+        let festivalScore = Math.min(6, foundFestivals.length * 3);  // 最多6分(2节日以上满分)
+        let customScore = Math.min(5, foundCustoms.length * 1.5);
+        let accuracyRaw = festivalScore + customScore;
+        // 额外：如果没有节日但有习俗 不太好，节日缺失扣分逻辑：若foundFestivals.length==0 且 文本较长但无关扣1-2分
+        if (foundFestivals.length === 0 && rawText.length > 10) {
+            accuracyRaw = Math.max(0, accuracyRaw - 2);
+        }
+        // 如果节日习俗均有提及额外加分鼓励
+        if (foundFestivals.length > 0 && foundCustoms.length > 0) accuracyRaw += 1;
+        let accuracyScore = Math.min(10, Math.floor(accuracyRaw * 1.2)); // 满分10分封顶
+        accuracyScore = Math.min(10, Math.max(0, accuracyScore));
+        
+        let accuracyComment = "";
+        if (accuracyScore >= 9) accuracyComment = "太厉害了！节日和习俗说得又准又生动！🎉";
+        else if (accuracyScore >= 7) accuracyComment = "不错哟！节日习俗基本正确，再增加一点小细节会更棒！📚";
+        else if (accuracyScore >= 5) accuracyComment = "提到了节日或习俗，如果能具体说说怎么过这个节就更棒啦！💪";
+        else accuracyComment = "再试试说出节日名称（比如春节、端午）和你亲身经历的习俗吧！我会给你加分～";
+        // 附加反馈展示具体捕捉到关键词
+        if (foundFestivals.length) accuracyComment += `  ✓ 捕捉到节日：${foundFestivals.slice(0,3).join('、')}`;
+        if (foundCustoms.length) accuracyComment += `  ✓ 习俗：${foundCustoms.slice(0,3).join('、')}`;
+        
+        // ------------------- 语言表达评分 (长度+丰富词+句子结构) -------------------
+        let lengthScore = 0;
+        const charLen = rawText.length;
+        if (charLen > 80) lengthScore = 5;
+        else if (charLen > 40) lengthScore = 4;
+        else if (charLen > 20) lengthScore = 3;
+        else if (charLen > 8) lengthScore = 2;
+        else lengthScore = 1;
+        
+        // 连接词/关联词加分
+        const connectors = ["因为", "所以", "首先", "然后", "最后", "还", "而且", "并且", "于是", "每当", "都会"];
+        let connectorCount = 0;
+        connectors.forEach(c => { if (rawText.includes(c)) connectorCount++; });
+        let connectBonus = Math.min(2, connectorCount);
+        // 形容词/丰富程度 (有趣、热闹、开心、香喷喷等等)
+        const adjList = ["热闹", "开心", "快乐", "有趣", "香", "甜", "团圆", "温暖", "隆重", "红红火火", "传统", "精彩", "丰富"];
+        let adjCount = 0;
+        adjList.forEach(adj => { if (rawText.includes(adj)) adjCount++; });
+        let adjBonus = Math.min(2, adjCount);
+        
+        let languageRaw = lengthScore + connectBonus + adjBonus;
+        let languageScore = Math.min(10, Math.floor(languageRaw * 1.2));
+        languageScore = Math.min(10, Math.max(0, languageScore));
+        
+        let langComment = "";
+        if (languageScore >= 8) langComment = "表达太生动了！词汇丰富句子完整，像个小演说家✨";
+        else if (languageScore >= 6) langComment = "语言流畅自然，试着加入一些有趣的形容词会更好哦！🌈";
+        else if (languageScore >= 4) langComment = "再描述详细一点吧，比如习俗怎么玩，你当时的心情～";
+        else langComment = "多说一些完整句子，说说你和家人怎么过节，能提高表达分哟！";
+        
+        // ------------------- 流畅度评分 (避免填充词、重复词、句子断裂感) -------------------
+        let fillerPenalty = 0;
+        fillerWords.forEach(f => {
+            const regex = new RegExp(f, "g");
+            const matches = rawText.match(regex);
+            if (matches) fillerPenalty += matches.length;
+        });
+        // 检查是否有过多重复字词(简单检测连续重复两个字)
+        let repeatPenalty = 0;
+        for (let i = 0; i < rawText.length - 1; i++) {
+            if (rawText[i] === rawText[i+1] && /[\u4e00-\u9fa5]/.test(rawText[i])) {
+                repeatPenalty += 0.5;
+                i++;
+            }
+        }
+        let fluencyRaw = 10 - Math.min(5, fillerPenalty) - Math.min(4, repeatPenalty);
+        // 句子如果很短且没标点也可能扣分很少，相反增加标点加分，如果有句号逗号会更显流畅
+        const punctCount = (rawText.match(/[。，！？；:]/g) || []).length;
+        if (punctCount >= 2) fluencyRaw += 0.8;
+        if (charLen < 15) fluencyRaw = Math.max(3, fluencyRaw - 1);
+        let fluencyScore = Math.min(10, Math.max(1, Math.floor(fluencyRaw)));
+        fluencyScore = Math.min(10, Math.max(0, fluencyScore));
+        
+        let fluComment = "";
+        if (fluencyScore >= 8) fluComment = "说得非常流畅！充满自信，非常棒！🏆";
+        else if (fluencyScore >= 6) fluComment = "整体顺畅，避免“呃、啊”会更好！继续加油💪";
+        else if (fluencyScore >= 4) fluComment = "有一点点卡顿，试着放慢节奏，想好再说会更流畅~";
+        else fluComment = "录音时尽量连贯表达，减少停顿和重复，你可以做得更好！🌟";
+        if (fillerPenalty >= 2) fluComment += " (发现少量口头禅，下次试试深呼吸慢慢说)";
+        
+        // 总评生成
+        let totalMsg = "";
+        let avgScore = (accuracyScore + languageScore + fluencyScore) / 3;
+        if (avgScore >= 8) totalMsg = "🏅 金牌小主播！你把传统节日的魅力说得太精彩啦！继续分享文化故事吧～";
+        else if (avgScore >= 6) totalMsg = "🎈 不错的小主播！再丰富一点节日细节，你就是传统文化小达人！";
+        else if (avgScore >= 4) totalMsg = "🌱 勇敢迈出第一步！再尝试说说具体的习俗（比如吃粽子、贴春联），点评会更棒哟！";
+        else totalMsg = "🎤 没听到完整的介绍~ 点击麦克风再试一次，说说你最爱的节日和有趣习俗吧！";
+        
+        return {
+            accuracy: { score: accuracyScore, comment: accuracyComment },
+            language: { score: languageScore, comment: langComment },
+            fluency: { score: fluencyScore, comment: fluComment },
+            totalMsg: totalMsg
+        };
+    }
+    
+    // 更新界面点评结果
+    function updateUIWithAnalysis(text) {
+        if (!text || text.trim() === "") {
+            resetRatings();
+            speechResultSpan.innerText = "没有识别到有效内容，请再试一次🎙️";
+            return;
+        }
+        const analysis = analyzeSpeech(text);
+        // 准确性展示
+        let accScore = analysis.accuracy.score;
+        accScoreSpan.innerText = accScore;
+        renderStars(accScore / 2, accStarsSpan); // 满分10分转5星系数
+        accCommentSpan.innerText = analysis.accuracy.comment;
+        
+        let langScore = analysis.language.score;
+        langScoreSpan.innerText = langScore;
+        renderStars(langScore / 2, langStarsSpan);
+        langCommentSpan.innerText = analysis.language.comment;
+        
+        let fluScore = analysis.fluency.score;
+        fluScoreSpan.innerText = fluScore;
+        renderStars(fluScore / 2, fluStarsSpan);
+        fluCommentSpan.innerText = analysis.fluency.comment;
+        
+        totalCommentDiv.innerHTML = `✨ 总评：${analysis.totalMsg}`;
+    }
+    
+    // 初始化语音识别
+    function initRecognition() {
+        if (!SpeechRecognition) {
+            statusMsgDiv.innerHTML = "⚠️ 浏览器不支持语音识别，请使用Chrome/Edge等现代浏览器，或手动输入。";
+            recordBtn.disabled = true;
+            recordBtn.style.opacity = 0.5;
+            speechResultSpan.innerText = "语音识别不支持，请升级浏览器~";
+            return null;
+        }
+        const recog = new SpeechRecognition();
+        recog.continuous = false;
+        recog.interimResults = false;
+        recog.lang = "zh-CN";
+        recog.maxAlternatives = 1;
+        return recog;
+    }
+    
+    // 开始录音
+    function startRecording() {
+        if (!recognition) {
+            recognition = initRecognition();
+            if (!recognition) return;
+            bindRecognitionEvents(recognition);
+        }
+        // 重置旧结果视觉
+        resetRatings();
+        speechResultSpan.innerText = "🎤 正在听你介绍…… 请说话～";
+        statusMsgDiv.innerHTML = "🔴 录音中…… 说完稍等片刻自动结束";
+        recordBtn.classList.add("recording");
+        try {
+            recognition.start();
+            isRecording = true;
+        } catch (e) {
+            console.warn(e);
+            statusMsgDiv.innerHTML = "请授权麦克风，并点击录音~";
+            recordBtn.classList.remove("recording");
+        }
+    }
+    
+    function bindRecognitionEvents(recog) {
+        recog.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            speechResultSpan.innerText = transcript;
+            // 得到文本后立刻分析点评
+            updateUIWithAnalysis(transcript);
+            statusMsgDiv.innerHTML = "✅ 识别完成！点击话筒可以再次介绍～";
+        };
+        recog.onerror = (event) => {
+            console.error("语音识别错误", event.error);
+            statusMsgDiv.innerHTML = `❌ 识别出错了: ${event.error}，请检查麦克风权限再试。`;
+            speechResultSpan.innerText = "录音出现问题，请刷新后重试。";
+            recordBtn.classList.remove("recording");
+            isRecording = false;
+        };
+        recog.onend = () => {
+            recordBtn.classList.remove("recording");
+            isRecording = false;
+            if (speechResultSpan.innerText === "🎤 正在听你介绍…… 请说话～" || speechResultSpan.innerText === "等待录音...") {
+                speechResultSpan.innerText = "没有听到声音，再点一次麦克风试试吧 🎙️";
+                statusMsgDiv.innerHTML = "🎙️ 重新点击麦克风，大声介绍传统节日吧！";
+                // 显示默认提示
+                resetRatings();
+                totalCommentDiv.innerHTML = "🌟 没有检测到语音，记得清晰说出节日和习俗哟！";
+            } else if (speechResultSpan.innerText.includes("正在听你介绍")) {
+                speechResultSpan.innerText = "未检测到有效语音，请点话筒再说一次~";
+            }
+        };
+    }
+    
+    // 按钮交互
+    recordBtn.addEventListener("click", () => {
+        if (isRecording) {
+            // 如果正在录音，手动停止（通常自动结束，但可强制）
+            if (recognition) {
+                try { recognition.stop(); } catch(e){}
+            }
+            statusMsgDiv.innerHTML = "⏹️ 主动结束录音，分析中...";
+            recordBtn.classList.remove("recording");
+            isRecording = false;
+        } else {
+            startRecording();
+        }
+    });
+    
+    // 页面加载预初始化
+    (function setup() {
+        if (SpeechRecognition) {
+            recognition = initRecognition();
+            if(recognition) bindRecognitionEvents(recognition);
+            statusMsgDiv.innerHTML = "🎤 点击麦克风，介绍传统节日吧！";
+        } else {
+            statusMsgDiv.innerHTML = "⚠️ 当前浏览器不支持语音识别，建议使用Chrome/Edge。";
+            recordBtn.disabled = true;
+            speechResultSpan.innerText = "请更换浏览器进行语音点评。";
+        }
+        resetRatings();
+    })();
+</script>
+</body>
+</html>
